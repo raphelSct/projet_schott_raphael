@@ -3,7 +3,7 @@ import { By } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { Store, provideStore } from '@ngxs/store';
 import { Observable, of, throwError } from 'rxjs';
-import { NewUser, User } from '../models/user';
+import { AuthResult, NewUser } from '../models/user';
 import { UserService } from '../services/user.service';
 import { AuthState } from '../store/auth.state';
 import { Signup } from './signup';
@@ -18,7 +18,7 @@ const newUser: NewUser = {
 };
 
 // Simulates a valid submission of the child form, then waits for the rendering
-async function submit(response: Observable<User>): Promise<HTMLElement> {
+async function submit(response: Observable<AuthResult>): Promise<HTMLElement> {
   TestBed.configureTestingModule({
     imports: [Signup],
     providers: [
@@ -38,10 +38,16 @@ async function submit(response: Observable<User>): Promise<HTMLElement> {
 
 describe('Signup', () => {
   it('logs the new user in and opens the pollution list once the signup succeeds', async () => {
-    await submit(of({ id: 'abc', username: 'adupont', lastName: 'Dupont', firstName: 'Alice', email: 'alice.dupont@example.com' }));
+    await submit(
+      of({
+        user: { id: 'abc', username: 'adupont', lastName: 'Dupont', firstName: 'Alice', email: 'alice.dupont@example.com' },
+        token: 'jwt.of.alice',
+      }),
+    );
 
     expect(TestBed.inject(Router).url).toBe('/pollutions');
     expect(TestBed.inject(Store).selectSnapshot(AuthState.username)).toBe('Alice Dupont');
+    expect(TestBed.inject(Store).selectSnapshot(AuthState.token)).toBe('jwt.of.alice');
   });
 
   it('keeps the form and shows the error when the API fails', async () => {

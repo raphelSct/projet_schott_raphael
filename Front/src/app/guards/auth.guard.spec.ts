@@ -9,7 +9,7 @@ import { authGuard } from './auth.guard';
 @Component({ template: '' })
 class Page {}
 
-const alice = { email: 'alice.dupont@example.com', name: 'Alice Dupont' };
+const alice = { email: 'alice.dupont@example.com', name: 'Alice Dupont', token: 'jwt' };
 
 // Router with a protected area ("private"), a login page and the redirection of the home page, like the application
 function setup(user: typeof alice | null): Router {

@@ -9,7 +9,7 @@ import { guestGuard } from './guest.guard';
 @Component({ template: '' })
 class Page {}
 
-const alice = { email: 'alice.dupont@example.com', name: 'Alice Dupont' };
+const alice = { email: 'alice.dupont@example.com', name: 'Alice Dupont', token: 'jwt' };
 
 function setup(user: typeof alice | null): Router {
   TestBed.configureTestingModule({

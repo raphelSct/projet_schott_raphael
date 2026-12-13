@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../environments/environment';
-import { NewUser, User } from '../models/user';
+import { AuthResult, NewUser, User } from '../models/user';
 import { UserService } from './user.service';
 
 const newUser: NewUser = {
@@ -38,16 +38,16 @@ describe('UserService', () => {
   }
 
   describe('signUp', () => {
-    it('sends the signup as a POST to the environment URL and returns the new user', () => {
-      let result: User | undefined;
+    it('sends the signup as a POST to the environment URL and returns the new user with its token', () => {
+      let result: AuthResult | undefined;
 
-      service.signUp(newUser).subscribe((u) => (result = u));
+      service.signUp(newUser).subscribe((r) => (result = r));
 
       const request = http.expectOne(url);
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual(newUser);
-      request.flush(alice);
-      expect(result).toEqual(alice);
+      request.flush(alice, { headers: { Authorization: 'Bearer jwt.of.alice' } });
+      expect(result).toEqual({ user: alice, token: 'jwt.of.alice' });
     });
 
     it('returns a readable message when the API cannot be reached', () => {
@@ -69,15 +69,24 @@ describe('UserService', () => {
   });
 
   describe('login', () => {
-    it('logs in with a POST of the credentials and returns the user', () => {
-      let result: User | undefined;
-      service.login({ username: 'adupont', password: 'motdepasse' }).subscribe((u) => (result = u));
+    it('logs in with a POST of the credentials and returns the user with the token of the Authorization header', () => {
+      let result: AuthResult | undefined;
+      service.login({ username: 'adupont', password: 'motdepasse' }).subscribe((r) => (result = r));
 
       const request = http.expectOne(`${url}/login`);
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual({ username: 'adupont', password: 'motdepasse' });
-      request.flush(alice);
-      expect(result).toEqual(alice);
+      request.flush(alice, { headers: { Authorization: 'Bearer jwt.of.alice' } });
+      expect(result).toEqual({ user: alice, token: 'jwt.of.alice' });
+    });
+
+    it('fails clearly when the API does not send the token (for example, a CORS configuration that hides the header)', () => {
+      let message: string | undefined;
+      service.login({ username: 'adupont', password: 'motdepasse' }).subscribe({ error: (e: Error) => (message = e.message) });
+
+      http.expectOne(`${url}/login`).flush(alice);
+
+      expect(message).toContain('le jeton de connexion est absent');
     });
 
     it('reports wrong credentials', () => {

@@ -11,6 +11,7 @@ const corsOptions: CorsOptions = {
   origin: "*",
   methods: "GET,HEAD,PUT,PATCH,POST,DELETE",
   allowedHeaders: "Content-Type, Authorization",
+  // Without this, the browser hides the Authorization header of the responses: the front could not read the token
   exposedHeaders: "Authorization"
 };
 

@@ -23,7 +23,7 @@ async function showList(service: { getAll: () => Observable<User[]>; delete?: (i
       { provide: ConfirmService, useValue: { ask: () => Promise.resolve(true) } },
     ],
   });
-  TestBed.inject(Store).dispatch(new Login({ email: alice.email, name: 'Alice Dupont' }));
+  TestBed.inject(Store).dispatch(new Login({ email: alice.email, name: 'Alice Dupont', token: 'jwt' }));
   const fixture = TestBed.createComponent(UserList);
   await fixture.whenStable();
   return fixture;

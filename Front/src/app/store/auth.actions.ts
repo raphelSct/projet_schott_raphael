@@ -3,7 +3,7 @@
 export class Login {
   static readonly type = '[Auth] Login';
 
-  constructor(readonly payload: { email: string; name: string }) {}
+  constructor(readonly payload: { email: string; name: string; token: string }) {}
 }
 
 export class Logout {

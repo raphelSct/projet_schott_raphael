@@ -1,8 +1,8 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, throwError } from 'rxjs';
+import { Observable, catchError, map, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Credentials, NewUser, User } from '../models/user';
+import { AuthResult, Credentials, NewUser, User } from '../models/user';
 
 // Calls to the users API. Who is logged in is kept by the NGXS store (AuthState), not here
 @Injectable({ providedIn: 'root' })
@@ -10,20 +10,23 @@ export class UserService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/users`;
 
-  signUp(newUser: NewUser): Observable<User> {
-    return this.http.post<User>(this.url, newUser).pipe(
+  signUp(newUser: NewUser): Observable<AuthResult> {
+    return this.http.post<User>(this.url, newUser, { observe: 'response' }).pipe(
+      // HTTP errors first: the error of toAuthResult (token missing) already has its own message
       catchError((error: HttpErrorResponse) =>
         throwError(() => new Error(errorMessage(error, "L'inscription a échoué", { 409: 'Ce login ou cet email est déjà utilisé.' }))),
       ),
+      map(toAuthResult),
     );
   }
 
-  // Fictitious authentication: the API checks the password, but there is no session or token
-  login(credentials: Credentials): Observable<User> {
-    return this.http.post<User>(`${this.url}/login`, credentials).pipe(
+  // The API checks the password and answers with the user and a token
+  login(credentials: Credentials): Observable<AuthResult> {
+    return this.http.post<User>(`${this.url}/login`, credentials, { observe: 'response' }).pipe(
       catchError((error: HttpErrorResponse) =>
         throwError(() => new Error(errorMessage(error, 'La connexion a échoué', { 401: 'Login ou mot de passe incorrect.' }))),
       ),
+      map(toAuthResult),
     );
   }
 
@@ -35,6 +38,15 @@ export class UserService {
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.url}/${id}`);
   }
+}
+
+// The token is in the "Authorization: Bearer <token>" header of the response, not in its body
+function toAuthResult(response: HttpResponse<User>): AuthResult {
+  const token = response.headers.get('Authorization')?.replace(/^Bearer /i, '');
+  if (!response.body || !token) {
+    throw new Error("Réponse inattendue de l'API : le jeton de connexion est absent.");
+  }
+  return { user: response.body, token };
 }
 
 // Turns the HTTP error into a message to display (in French): components do not need to know HTTP status codes
