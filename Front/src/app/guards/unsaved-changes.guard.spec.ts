@@ -15,7 +15,7 @@ function leave(options: { unsaved: boolean; loggedIn?: boolean; answer?: boolean
     ],
   });
   if (options.loggedIn ?? true) {
-    TestBed.inject(Store).dispatch(new Login({ email: 'alice.dupont@example.com', name: 'Alice Dupont' }));
+    TestBed.inject(Store).dispatch(new Login({ email: 'alice.dupont@example.com', name: 'Alice Dupont', token: 'jwt' }));
   }
   const page = { hasUnsavedChanges: () => options.unsaved };
   const result = TestBed.runInInjectionContext(() => unsavedChangesGuard(page, {} as never, {} as never, {} as never));

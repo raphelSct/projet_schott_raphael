@@ -35,8 +35,8 @@ export class Login {
       .login(credentials)
       .pipe(
         // The API has checked the password: the store now knows who is logged in
-        switchMap((user) =>
-          this.store.dispatch(new LoginAction({ email: user.email, name: `${user.firstName} ${user.lastName}` })),
+        switchMap(({ user, token }) =>
+          this.store.dispatch(new LoginAction({ email: user.email, name: `${user.firstName} ${user.lastName}`, token })),
         ),
         finalize(() => this.submitting.set(false)),
       )

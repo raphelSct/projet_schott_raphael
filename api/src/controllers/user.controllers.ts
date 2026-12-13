@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { ValidationError } from "sequelize";
 import db from "../models";
 import { UUID_PATTERN, sendError } from "../utils/http";
+import { generateToken } from "../utils/jwt";
 import { hashPassword, verifyPassword } from "../utils/password";
 
 const Users = db.users;
@@ -11,7 +12,13 @@ const CONFLICT_MESSAGE = "Ce login ou cet email est déjà utilisé.";
 
 const trimmed = (value: unknown) => (typeof value === "string" ? value.trim() : value);
 
-// POST /api/users → 201 with the created user (never its password), 400 if invalid,
+// Sends the access token of the user in the "Authorization: Bearer <token>" header; the body only holds the user
+// (the browser can read this header because CORS exposes it, see index.ts)
+function setToken(res: Response, user: Parameters<typeof generateToken>[0]): void {
+  res.set("Authorization", `Bearer ${generateToken(user)}`);
+}
+
+// POST /api/users → 201 with the created user (never its password) and its token, 400 if invalid,
 // 409 if the username or email is already taken
 export const create = async (req: Request, res: Response): Promise<void> => {
   const body = req.body ?? {};
@@ -47,6 +54,7 @@ export const create = async (req: Request, res: Response): Promise<void> => {
 
     user.passwordHash = await hashPassword(password as string);
     await user.save();
+    setToken(res, user);
     res.status(201).json(user);
   } catch (err: unknown) {
     sendError(res, err, "Impossible de créer l'utilisateur.", CONFLICT_MESSAGE);
@@ -81,8 +89,7 @@ export const remove = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
-// POST /api/users/login → 200 with the user, or 401.
-// Fictitious authentication: the password is checked, but no session or token is created.
+// POST /api/users/login → 200 with the user and its token, or 401
 export const login = async (req: Request, res: Response): Promise<void> => {
   const { username, password } = req.body ?? {};
   try {
@@ -95,6 +102,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       res.status(401).json({ message: "Login ou mot de passe incorrect." });
       return;
     }
+    setToken(res, user);
     res.status(200).json(user);
   } catch (err: unknown) {
     sendError(res, err, "Impossible de se connecter.");

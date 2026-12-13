@@ -3,16 +3,17 @@ import { By } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { Store, provideStore } from '@ngxs/store';
 import { Observable, of, throwError } from 'rxjs';
-import { User } from '../models/user';
+import { AuthResult, User } from '../models/user';
 import { UserService } from '../services/user.service';
 import { AuthState } from '../store/auth.state';
 import { Login } from './login';
 import { LoginForm } from './login-form/login-form';
 
 const alice: User = { id: 'abc', username: 'adupont', lastName: 'Dupont', firstName: 'Alice', email: 'alice.dupont@example.com' };
+const result: AuthResult = { user: alice, token: 'jwt.of.alice' };
 
 // Simulates a valid submission of the child form, then waits for the rendering
-async function submit(response: Observable<User>, returnUrl?: string): Promise<HTMLElement> {
+async function submit(response: Observable<AuthResult>, returnUrl?: string): Promise<HTMLElement> {
   TestBed.configureTestingModule({
     imports: [Login],
     providers: [
@@ -36,21 +37,22 @@ async function submit(response: Observable<User>, returnUrl?: string): Promise<H
 
 describe('Login', () => {
   it('opens the pollution list once logged in', async () => {
-    await submit(of(alice));
+    await submit(of(result));
 
     expect(TestBed.inject(Router).url).toBe('/pollutions');
   });
 
   it('dispatches Login with the profile of the user checked by the API', async () => {
-    await submit(of(alice));
+    await submit(of(result));
     const store = TestBed.inject(Store);
 
     expect(store.selectSnapshot(AuthState.isAuthenticated)).toBe(true);
+    expect(store.selectSnapshot(AuthState.token)).toBe('jwt.of.alice');
     expect(store.selectSnapshot(AuthState.user)).toEqual({ id: 1, email: alice.email, name: 'Alice Dupont', role: 'user' });
   });
 
   it('goes back to the page the visitor asked for, when there is one', async () => {
-    await submit(of(alice), '/pollutions/42');
+    await submit(of(result), '/pollutions/42');
 
     expect(TestBed.inject(Router).url).toBe('/pollutions/42');
   });

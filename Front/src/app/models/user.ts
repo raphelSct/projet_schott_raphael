@@ -13,5 +13,11 @@ export interface User extends Omit<NewUser, 'password'> {
   id: string;
 }
 
+// Answer to a login or a signup: the user, and the token the API sent in its Authorization header
+export interface AuthResult {
+  user: User;
+  token: string;
+}
+
 // Data sent to the API to log in
 export type Credentials = Pick<NewUser, 'username' | 'password'>;

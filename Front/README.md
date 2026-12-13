@@ -29,7 +29,7 @@ Les services encapsulent les appels HTTP :
 | `UserService` | `signUp(user)` | `POST /users` |
 | | `getAll()` | `GET /users` |
 | | `delete(id)` | `DELETE /users/:id` |
-| | `login(credentials)` | `POST /users/login` (authentification fictive : sans session ni jeton) |
+| | `login(credentials)` | `POST /users/login` : l'API répond avec l'utilisateur et un jeton JWT (en-tête `Authorization`) |
 
 ## Pages
 
@@ -53,7 +53,18 @@ Cycle : un composant fait `dispatch` d'une action, le state se met à jour, les 
 
 Le plugin de stockage enregistre le state dans le `localStorage` (clé `auth`) et le relit au démarrage : on reste connecté après un rechargement (F5).
 
-C'est une authentification **simulée** : `id` et `role` sont fictifs, il n'y a pas de jeton, et le contenu du `localStorage` peut être modifié à la main. Les guards guident la navigation mais ne protègent pas les données ; ce sera le rôle du jeton (JWT) vérifié par l'API.
+Le **jeton JWT** donné par l'API à la connexion et à l'inscription est gardé dans ce même state (`token`, sélecteur `AuthState.token`), donc dans le `localStorage`. `id` et `role` du profil restent fictifs.
+
+Le contenu du `localStorage` peut être modifié à la main : les guards guident la navigation mais ne protègent pas les données. C'est l'API qui protège, en vérifiant le jeton (voir `api/README.md`).
+
+### Envoi du jeton : `authInterceptor`
+
+`src/app/interceptors/auth.interceptor.ts` (un `HttpInterceptorFn`, enregistré dans `app.config.ts`) fait deux choses pour toutes les requêtes, sans que les services aient à s'en occuper :
+
+- il ajoute `Authorization: Bearer <jeton>` aux requêtes vers l'API, sauf la connexion et l'inscription (publiques), et jamais vers un autre site ;
+- si l'API répond **401** (jeton expiré, modifié ou absent), il termine la session (`Logout`), affiche « Votre session a expiré. Reconnectez-vous. » et renvoie vers `/login?returnUrl=…` : après la reconnexion, on revient sur la page où l'on était.
+
+La durée de vie du jeton est fixée par l'API (30 minutes) : au-delà, il faut se reconnecter (pas de jeton de rafraîchissement).
 
 ## Favoris : second state NGXS
 

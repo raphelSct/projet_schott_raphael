@@ -26,12 +26,12 @@ async function openHome(user: User | null, url = '/'): Promise<ComponentFixture<
       provideRouter(routes, withComponentInputBinding()),
       provideHttpClient(),
       provideStore([AuthState, FavoritesState]),
-      { provide: UserService, useValue: { login: () => of(alice) } },
+      { provide: UserService, useValue: { login: () => of({ user: alice, token: 'jwt' }) } },
       { provide: PollutionService, useValue: { getAll: () => of([]), getOne: () => of(pollution) } },
     ],
   });
   if (user) {
-    TestBed.inject(Store).dispatch(new Login({ email: user.email, name: `${user.firstName} ${user.lastName}` }));
+    TestBed.inject(Store).dispatch(new Login({ email: user.email, name: `${user.firstName} ${user.lastName}`, token: 'jwt' }));
   }
   const fixture = TestBed.createComponent(App);
   await TestBed.inject(Router).navigateByUrl(url);

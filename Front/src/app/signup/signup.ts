@@ -34,9 +34,9 @@ export class Signup {
       .signUp(newUser)
       .pipe(
         // A new account is logged in right away
-        switchMap((user) => {
+        switchMap(({ user, token }) => {
           this.toastService.success(`Bienvenue ${user.firstName}, votre compte a été créé.`);
-          return this.store.dispatch(new Login({ email: user.email, name: `${user.firstName} ${user.lastName}` }));
+          return this.store.dispatch(new Login({ email: user.email, name: `${user.firstName} ${user.lastName}`, token }));
         }),
         finalize(() => this.submitting.set(false)),
       )

@@ -28,6 +28,9 @@ services:
         value: 22.22.3
       - key: PORT
         value: 3000
+      # Signs the access tokens: generated once by Render, never written in the repository
+      - key: JWT_SECRET
+        generateValue: true
       - key: DATABASE_URL
         fromDatabase:
           name: pollution-db
